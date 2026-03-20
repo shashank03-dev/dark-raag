@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dark Raag — तू</title>
+<meta property="og:title" content="Dark Raag — तू">
+<meta property="og:description" content="music written in code. bhairavi over 808. bengaluru, 3am.">
+<meta property="og:image" content="cover.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;1,300&family=Space+Mono:wght@400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07060d;
+  --text:#ede8df;
+  --muted:#3d3850;
+  --dim:#0f0d18;
+  --accent:#d4426a;
+  --gold:#b8965a;
+  --border:#15121f;
+}
+
+html,body{
+  height:100%;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Space Mono',monospace;
+  overflow:hidden;
+}
+
+body{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* ambient bg */
+.ambient{
+  position:fixed;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 35%, rgba(90,50,140,0.07) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 30% at 30% 70%, rgba(212,66,106,0.04) 0%, transparent 60%);
+}
+
+/* stars */
+.star{
+  position:fixed;border-radius:50%;background:#fff;pointer-events:none;
+  animation:tw var(--d) ease-in-out infinite var(--delay);
+}
+@keyframes tw{0%,100%{opacity:0.06}50%{opacity:var(--op)}}
+
+.page{
+  position:relative;z-index:1;
+  width:100%;max-width:400px;
+  padding:0 24px;
+  display:flex;flex-direction:column;align-items:center;
+  gap:32px;
+}
+
+/* header */
+.header{text-align:center;}
+.eyebrow{
+  font-size:9px;letter-spacing:0.3em;
+  color:var(--muted);text-transform:uppercase;
+  margin-bottom:14px;
+}
+.title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:100px;font-weight:300;font-style:italic;
+  color:var(--text);line-height:1;
+  text-shadow:0 0 80px rgba(212,66,106,0.12);
+}
+.subtitle{
+  font-family:'Cormorant Garamond',serif;
+  font-size:13px;font-style:italic;
+  color:var(--gold);opacity:0.65;
+  margin-top:12px;letter-spacing:0.03em;
+}
+
+/* waveform */
+canvas{width:100%;height:44px;display:block;}
+
+/* play button */
+.player{display:flex;flex-direction:column;align-items:center;gap:12px;}
+
+.play-ring{
+  width:76px;height:76px;border-radius:50%;
+  border:1px solid rgba(212,66,106,0.3);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  transition:border-color 0.4s, box-shadow 0.4s;
+  position:relative;
+}
+.play-ring::before{
+  content:'';position:absolute;inset:-7px;border-radius:50%;
+  border:1px solid rgba(107,79,160,0.15);
+  transition:border-color 0.4s;
+}
+.play-ring:hover{border-color:rgba(212,66,106,0.7);}
+.play-ring:hover::before{border-color:rgba(107,79,160,0.35);}
+.play-ring.on{
+  border-color:var(--accent);
+  box-shadow:0 0 40px rgba(212,66,106,0.1);
+}
+.play-ring.on::before{
+  border-color:rgba(107,79,160,0.4);
+  animation:outer-pulse 3s ease-in-out infinite;
+}
+@keyframes outer-pulse{
+  0%,100%{transform:scale(1);opacity:1;}
+  50%{transform:scale(1.05);opacity:0.5;}
+}
+
+.play-core{
+  width:48px;height:48px;border-radius:50%;
+  background:var(--accent);
+  display:flex;align-items:center;justify-content:center;
+  transition:background 0.3s, transform 0.15s;
+}
+.play-ring:hover .play-core{transform:scale(1.06);}
+.play-ring.on .play-core{background:rgba(212,66,106,0.85);}
+.play-core svg{width:18px;height:18px;fill:#fff;}
+
+.play-lbl{
+  font-size:9px;letter-spacing:0.2em;
+  color:var(--muted);text-transform:uppercase;
+  transition:color 0.3s;
+}
+.play-lbl.on{color:var(--accent);}
+
+/* now playing line */
+.np{
+  font-size:10px;letter-spacing:0.08em;
+  color:var(--muted);
+  min-height:14px;
+  transition:color 0.5s;
+}
+.np.on{color:rgba(184,150,90,0.7);}
+
+/* poem */
+.poem{text-align:center;}
+.pl{
+  font-family:'Cormorant Garamond',serif;
+  font-size:14px;font-style:italic;
+  color:var(--muted);line-height:2.4;
+  opacity:0.3;
+  transition:opacity 1s, color 1s;
+}
+.pl.lit{color:var(--text);opacity:1;}
+
+/* footer */
+.footer{
+  display:flex;align-items:center;gap:16px;
+  font-size:9px;letter-spacing:0.12em;
+  color:var(--muted);text-transform:uppercase;
+}
+.footer a{
+  color:var(--muted);text-decoration:none;
+  transition:color 0.2s;
+}
+.footer a:hover{color:var(--text);}
+.sep{opacity:0.3;}
+</style>
+</head>
+<body>
+
+<div class="ambient"></div>
+<div id="stars"></div>
+
+<div class="page">
+
+  <div class="header">
+    <div class="eyebrow">dark raag · v0.1</div>
+    <div class="title">तू</div>
+    <div class="subtitle">bhairavi over 808 · bengaluru, 3am</div>
+  </div>
+
+  <canvas id="cv"></canvas>
+
+  <div class="player">
+    <div class="play-ring" id="ring" onclick="toggle()">
+      <div class="play-core">
+        <svg id="ico" viewBox="0 0 24 24"><polygon points="6,3 20,12 6,21"/></svg>
+      </div>
+    </div>
+    <div class="play-lbl" id="lbl">play</div>
+    <div class="np" id="np">// music written in code</div>
+  </div>
+
+  <div class="poem">
+    <div class="pl" id="p0">तू है तो रात भी रोशन लगती है</div>
+    <div class="pl" id="p1">तेरी याद में खोया रहता हूँ</div>
+    <div class="pl" id="p2">अंधेरे में भी तेरी आवाज़ सुनता हूँ</div>
+    <div class="pl" id="p3">तू नहीं तो कुछ भी नहीं</div>
+  </div>
+
+  <div class="footer">
+    <a href="https://github.com/shashank03-dev/dark-raag" target="_blank">github</a>
+    <span class="sep">·</span>
+    <span>dark raag genre</span>
+    <span class="sep">·</span>
+    <a href="https://github.com/shashank03-dev/dark-raag/commits/main" target="_blank">commits</a>
+  </div>
+
+</div>
+
+<script>
+// stars
+const sf = document.getElementById('stars');
+for(let i=0;i<90;i++){
+  const s=document.createElement('div');
+  s.className='star';
+  const sz=Math.random()*1.8+0.4;
+  s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${2.5+Math.random()*5}s;--delay:-${Math.random()*5}s;--op:${0.2+Math.random()*0.5}`;
+  sf.appendChild(s);
+}
+
+let going=false,ready=false;
+let rv,dl,gains={};
+let mutes={};
+let seqs=[],raf,pt;
+let analyser;
+
+async function init(){
+  await Tone.start();
+  rv=new Tone.Reverb({decay:7,wet:0.82,preDelay:0.04}).toDestination();
+  await rv.ready;
+  dl=new Tone.FeedbackDelay({delayTime:'8n.',feedback:0.22,wet:0.28}).connect(rv);
+  analyser=new Tone.Analyser('waveform',512);
+  rv.connect(analyser);
+
+  gains.bass=new Tone.Volume(2).connect(rv);
+  gains.pad =new Tone.Volume(-7).connect(rv);
+  gains.mel =new Tone.Volume(-11).connect(dl);
+  gains.kick=new Tone.Volume(-9).toDestination();
+  gains.bell=new Tone.Volume(-19).connect(rv);
+
+  // 808 sine — one slow pulse per bar
+  const bass=new Tone.Synth({
+    oscillator:{type:'sine'},
+    envelope:{attack:0.4,decay:2,sustain:0.5,release:3.5}
+  }).connect(gains.bass);
+  const bassSeq=new Tone.Sequence((t,n)=>{
+    if(n)bass.triggerAttackRelease(n,'1m',t,0.78);
+  },['C2','Ab1','G1','F1'],'1m');
+
+  // warm triangle pad
+  const pad=new Tone.PolySynth(Tone.Synth,{
+    oscillator:{type:'triangle'},
+    envelope:{attack:1.4,decay:2,sustain:0.65,release:4}
+  }).connect(gains.pad);
+  const chords=[['C3','Eb3','G3'],['Ab2','C3','Eb3'],['G2','Bb2','D3'],['F2','Ab2','C3']];
+  let ci=0;
+  const padPart=new Tone.Part((t)=>{
+    pad.triggerAttackRelease(chords[ci%4],'1m',t,0.42);ci++;
+  },[[0,0],[1,1],[2,2],[3,3]].map((_,i)=>[`${i}m`,i]));
+  padPart.loop=true;padPart.loopEnd='4m';
+
+  // bhairavi lead — very sparse, breathes
+  const mel=new Tone.Synth({
+    oscillator:{type:'sine'},
+    envelope:{attack:0.25,decay:1.8,sustain:0.35,release:3}
+  }).connect(gains.mel);
+  const melNotes=[
+    'C5',null,null,null, null,null,null,null,
+    'Eb5',null,null,null, 'F5',null,null,null,
+    null,null,'Ab5',null, null,null,'G5',null,
+    'F5',null,null,null, null,null,null,null,
+    null,null,'Eb5',null, null,null,null,null,
+    'Db5',null,null,null, 'C5',null,null,null,
+    null,null,null,null,  null,null,null,null,
+    null,null,'G4',null,  'Ab4',null,null,null
+  ];
+  const melSeq=new Tone.Sequence((t,n)=>{
+    if(n)mel.triggerAttackRelease(n,'4n',t,0.62);
+  },melNotes,'4n');
+
+  // soft kick
+  const kick=new Tone.MembraneSynth({
+    pitchDecay:0.06,octaves:7,
+    envelope:{attack:0.001,decay:0.45,sustain:0,release:0.25}
+  }).connect(gains.kick);
+  const kickSeq=new Tone.Sequence((t,v)=>{
+    if(v)kick.triggerAttackRelease('C1','4n',t,v);
+  },[0.75,null,null,null, null,null,0.45,null, 0.65,null,null,null, null,null,0.35,null],'8n');
+
+  // FM bell shimmer — rare
+  const bell=new Tone.FMSynth({
+    harmonicity:6,modulationIndex:8,
+    envelope:{attack:0.001,decay:2.2,sustain:0,release:3},
+    modulationEnvelope:{attack:0.001,decay:0.6,sustain:0,release:1}
+  }).connect(gains.bell);
+  const bellNotes=Array(64).fill(null);
+  bellNotes[14]='C6';bellNotes[29]='G5';bellNotes[42]='Eb6';bellNotes[57]='Ab5';
+  const bellSeq=new Tone.Sequence((t,n)=>{
+    if(n)bell.triggerAttackRelease(n,'8n',t,0.32);
+  },bellNotes,'8n');
+
+  Tone.Transport.bpm.value=68;
+  seqs=[bassSeq,padPart,melSeq,kickSeq,bellSeq];
+  ready=true;
+}
+
+async function toggle(){
+  if(!ready){
+    document.getElementById('lbl').textContent='loading...';
+    await init();
+  }
+  if(!going){
+    seqs.forEach(s=>s.start(0));
+    Tone.Transport.start();
+    going=true;
+    document.getElementById('ico').innerHTML='<rect x="5" y="3" width="4" height="18"/><rect x="15" y="3" width="4" height="18"/>';
+    document.getElementById('ring').classList.add('on');
+    document.getElementById('lbl').classList.add('on');
+    document.getElementById('lbl').textContent='playing';
+    document.getElementById('np').classList.add('on');
+    document.getElementById('np').textContent='// dark raag · तू · v0.1';
+    draw();startPoem();
+  } else {
+    Tone.Transport.stop();
+    seqs.forEach(s=>{try{s.stop();}catch(e){}});
+    Tone.Transport.position=0;
+    going=false;
+    document.getElementById('ico').innerHTML='<polygon points="6,3 20,12 6,21"/>';
+    document.getElementById('ring').classList.remove('on');
+    document.getElementById('lbl').classList.remove('on');
+    document.getElementById('lbl').textContent='play';
+    document.getElementById('np').classList.remove('on');
+    document.getElementById('np').textContent='// music written in code';
+    cancelAnimationFrame(raf);clearInterval(pt);
+    document.querySelectorAll('.pl').forEach(p=>p.classList.remove('lit'));
+    idle();
+  }
+}
+
+function draw(){
+  const cv=document.getElementById('cv');
+  const ctx=cv.getContext('2d');
+  const dpr=devicePixelRatio||1;
+  cv.width=cv.offsetWidth*dpr;cv.height=cv.offsetHeight*dpr;
+  ctx.scale(dpr,dpr);
+  const W=cv.offsetWidth,H=cv.offsetHeight;
+  ctx.clearRect(0,0,W,H);
+  const d=analyser.getValue();
+  ctx.strokeStyle='rgba(107,79,160,0.15)';ctx.lineWidth=7;
+  ctx.beginPath();d.forEach((v,i)=>{const x=(i/d.length)*W,y=((v+1)/2)*H;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});ctx.stroke();
+  ctx.strokeStyle='#b8965a';ctx.lineWidth=1.2;
+  ctx.beginPath();d.forEach((v,i)=>{const x=(i/d.length)*W,y=((v+1)/2)*H;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});ctx.stroke();
+  raf=requestAnimationFrame(draw);
+}
+
+function idle(){
+  const cv=document.getElementById('cv');
+  const ctx=cv.getContext('2d');
+  const dpr=devicePixelRatio||1;
+  cv.width=cv.offsetWidth*dpr;cv.height=cv.offsetHeight*dpr;
+  ctx.scale(dpr,dpr);
+  const W=cv.offsetWidth,H=cv.offsetHeight;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='#15121f';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+}
+
+function startPoem(){
+  const ls=document.querySelectorAll('.pl');
+  let i=0;ls[0].classList.add('lit');
+  pt=setInterval(()=>{ls.forEach(l=>l.classList.remove('lit'));i=(i+1)%ls.length;ls[i].classList.add('lit');},5000);
+}
+
+idle();
+</script>
+</body>
+</html>
